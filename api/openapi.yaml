@@ -1,0 +1,218 @@
+openapi: 3.0.3
+info:
+  title: ShopNode Support Bot API
+  version: "1.0.0"
+servers:
+  - url: https://api.shopnode.local
+
+paths:
+  /contacts:
+    get:
+      summary: Search contacts
+      parameters:
+        - in: query
+          name: phone
+          schema:
+            type: string
+        - in: query
+          name: email
+          schema:
+            type: string
+            format: email
+        - in: query
+          name: external_user_id
+          schema:
+            type: string
+        - in: query
+          name: channel
+          schema:
+            type: string
+            enum: [telegram, viber, instagram, webchat]
+      responses:
+        "200":
+          description: OK
+    post:
+      summary: Create contact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [first_name, channel, external_user_id]
+              properties:
+                first_name:
+                  type: string
+                last_name:
+                  type: string
+                phone:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                city:
+                  type: string
+                channel:
+                  type: string
+                  enum: [telegram, viber, instagram, webchat]
+                external_user_id:
+                  type: string
+      responses:
+        "201":
+          description: Created
+
+  /contacts/{id}:
+    get:
+      summary: Get contact
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Contact ID
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not found
+    patch:
+      summary: Update contact
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Contact ID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                first_name: { type: string }
+                last_name:  { type: string }
+                phone:      { type: string }
+                email:      { type: string, format: email }
+                city:       { type: string }
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not found
+    delete:
+      summary: Delete contact
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Contact ID
+      responses:
+        "204":
+          description: No Content
+        "404":
+          description: Not found
+
+  /orders:
+    get:
+      summary: Orders by contact_id
+      parameters:
+        - in: query
+          name: contact_id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Missing contact_id
+        "502":
+          description: Order Service unavailable
+
+  /orders/{order_id}:
+    get:
+      summary: Order by id
+      parameters:
+        - in: path
+          name: order_id
+          required: true
+          schema:
+            type: string
+          description: External order identifier
+      responses:
+        "200":
+          description: OK
+        "404":
+          description: Not found
+        "502":
+          description: Order Service unavailable
+
+  /handoff:
+    post:
+      summary: Send dialog to Operator Console
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel, external_user_id, transcript]
+              properties:
+                channel:
+                  type: string
+                  enum: [telegram, viber, instagram, webchat]
+                external_user_id:
+                  type: string
+                contact_id:
+                  type: string
+                  format: uuid
+                reason:
+                  type: string
+                  enum: [complex_request, degraded, verification_needed, other]
+                transcript:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      role: { type: string, enum: [user, bot] }
+                      text: { type: string }
+                      ts:   { type: string, format: date-time }
+                context:
+                  type: object
+                  additionalProperties: true
+      responses:
+        "202":
+          description: Enqueued
+
+  /nps:
+    post:
+      summary: Submit NPS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [chat_id, score]
+              properties:
+                chat_id:
+                  type: string
+                  format: uuid
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 10
+                comment:
+                  type: string
+      responses:
+        "201":
+          description: Created
